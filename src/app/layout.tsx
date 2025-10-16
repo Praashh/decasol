@@ -6,8 +6,8 @@ import { Geist } from "next/font/google";
 import { TRPCReactProvider } from "~/trpc/react";
 
 export const metadata: Metadata = {
-	title: "Vercel but for web3",
-	description: "Vercel but for web3",
+	title: "DecaSoL",
+	description: "Contract Method Name Registry",
 	icons: [{ rel: "icon", url: "/favicon.ico" }],
 };
 

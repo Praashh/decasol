@@ -190,7 +190,7 @@ function HeroGeometric({
                         animate="visible"
                     >
                         <p className="text-base sm:text-lg md:text-xl text-white/40 mb-8 leading-relaxed font-light tracking-wide max-w-xl mx-auto px-4">
-                        Decentralized cloud infrastructure to build, scale, and secure a faster, more personalized web.
+                        A global registry that makes Solana transactions instantly understandable.
                         </p>
                     </motion.div>
 

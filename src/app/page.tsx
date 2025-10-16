@@ -8,8 +8,8 @@ export default async function Home() {
 		<HydrateClient>
 			<main className="bg-[#030303] bg-gradient-to-br from-indigo-500/[0.05] via-transparent to-rose-500/[0.05] min-h-screen w-[100%]">
 			<HeroGeometric badge="For developers"
-            title1 = "Vercel but"
-            title2 = "for web3" />
+            title1 = "Know"
+            title2 = "What Runs" />
 		{/* <Features /> */}
 		</main>
 		</HydrateClient>
