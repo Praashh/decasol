@@ -1,9 +1,15 @@
 'use client'
 import { useState } from 'react'
 import { useSession } from 'next-auth/react'
+import {
+  WalletModalProvider,
+  WalletMultiButton,
+} from "@solana/wallet-adapter-react-ui";
+import { useWallet } from "@solana/wallet-adapter-react";
 
 export default function SubmitMethod() {
-  const { data: session } = useSession()
+  const { data: session } = useSession();
+  const {wallet} = useWallet();
   const [formData, setFormData] = useState({
     programId: '',
     methodName: '',
@@ -83,6 +89,21 @@ export default function SubmitMethod() {
 
   return (
     <div className="container mx-auto px-4 py-8">
+                            <WalletModalProvider>
+                          <div className="flex justify-between gap-2">
+                            <WalletMultiButton
+                              style={{
+                                background: "rgb(37 99 235)",
+                                color: "white",
+                                padding: "8px 16px",
+                                borderRadius: "0.375rem",
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "8px",
+                              }}
+                            />
+                          </div>
+                        </WalletModalProvider>
       <h1 className="text-3xl font-bold mb-6">Submit Solana Method</h1>
       
       <form onSubmit={handleSubmit} className="max-w-2xl space-y-6">
