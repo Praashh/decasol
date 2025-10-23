@@ -123,11 +123,11 @@ export async function testFn(): Promise<boolean> {
 
 	// Connect to mainnet
 	const { Connection } = await import("@solana/web3.js");
-    const connection = new Connection("https://api.mainnet-beta.solana.com");
-    
+    // const connection = new Connection("<MAINNET_RPC_URL>");
+    const connection = new Connection("<DEVENT_RPC_URL>");
     // We will use users wallet here, anchor provider needs a wallet to create a provider
 	const dummyWallet = {
-		publicKey: new PublicKey("11111111111111111111111111111112"),
+		publicKey: new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"),
 		signTransaction: async (tx: any) => tx,
 		signAllTransactions: async (txs: any[]) => txs,
 	};

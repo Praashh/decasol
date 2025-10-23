@@ -1,15 +1,22 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSession } from 'next-auth/react'
 import {
   WalletModalProvider,
   WalletMultiButton,
 } from "@solana/wallet-adapter-react-ui";
-import { useWallet } from "@solana/wallet-adapter-react";
+import { testFn } from '~/lib/solana/anchor-helpers';
 
 export default function SubmitMethod() {
   const { data: session } = useSession();
-  const {wallet} = useWallet();
+  useEffect(()=>{
+    (async()=>{
+      const idl = await testFn()
+      
+      console.log("idl", idl)
+    })()
+  },[])
+
   const [formData, setFormData] = useState({
     programId: '',
     methodName: '',
