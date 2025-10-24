@@ -11,6 +11,7 @@ export const env = createEnv({
 		GOOGLE_CLIENT_SECRET: z.string(),
 		DATABASE_URL: z.string().url(),
 		DIRECT_URL: z.string().url(),
+		RPC_URL:z.string(),
 		NODE_ENV: z
 			.enum(["development", "test", "production"])
 			.default("development"),
@@ -28,6 +29,7 @@ export const env = createEnv({
 		DATABASE_URL: process.env.DATABASE_URL,
 		DIRECT_URL: process.env.DIRECT_URL,
 		NODE_ENV: process.env.NODE_ENV,
+		RPC_URL: process.env.RPC_URL,
 	},
 	skipValidation: !!process.env.SKIP_ENV_VALIDATION,
 	emptyStringAsUndefined: true,
