@@ -1,7 +1,7 @@
-import { PublicKey } from "@solana/web3.js";
-import type { Idl } from "@coral-xyz/anchor";
-import { Program, AnchorProvider, setProvider } from "@coral-xyz/anchor";
 import { createHash } from "crypto";
+import type { Idl } from "@coral-xyz/anchor";
+import { AnchorProvider, Program, setProvider } from "@coral-xyz/anchor";
+import { type Connection, PublicKey } from "@solana/web3.js";
 
 /**
  * Hashes an instruction name to its SHA-256 discriminator (first 8 bytes as hex).
@@ -111,44 +111,87 @@ export async function resolveInstruction(
 	return findInstructionByName(idl, userInput);
 }
 
+/**
+ * Checks if a Solana program is owned by the specified user (i.e., if the user's wallet is the upgrade authority).
+ * @param programId The public key of the program
+ * @param userWalletAddress The user's wallet public key
+ * @param connection The Solana connection instance
+ * @returns True if the user owns the program, false otherwise
+ */
+export async function isProgramOwnedByUser(
+	programId: PublicKey,
+	userWalletAddress: PublicKey,
+	connection: Connection,
+): Promise<boolean> {
+	try {
+		const programAccount = await connection.getAccountInfo(programId);
+		if (!programAccount) return false;
+
+		// Extract program data account pubkey (offset 4-35 in program account data)
+		const programDataAccount = new PublicKey(
+			programAccount.data.subarray(4, 36),
+		);
+
+		const programDataInfo = await connection.getAccountInfo(programDataAccount);
+		if (!programDataInfo) return false;
+
+		// Extract upgrade authority pubkey (offset 4-35 in program data account)
+		const upgradeAuthority = new PublicKey(
+			programDataInfo.data.subarray(4, 36),
+		);
+
+		return upgradeAuthority.equals(userWalletAddress);
+	} catch (error) {
+		console.error("Error checking program ownership:", error);
+		return false;
+	}
+}
+
 // NOTE: This does not work in devnet -> IDL fetching doesn't work on devnet because the Anchor IDL program (responsible for storing and serving IDLs on-chain) is only deployed on mainnet, not devnet.
-// An example function that shows the flow of how to validate if the instruction is a anchor program and the instructionName exists in that program 
+// An example function that shows the flow of how to validate if the instruction is a anchor program and the instructionName exists in that program
 // If you want to check this function by running it, simply paste this in your terminal
 // bun -e "(async () => { const { testFn } = await import('./src/lib/solana/anchor-helpers.ts'); console.log('Result:', await testFn()); })()"
 export async function testFn(): Promise<boolean> {
-	const programId = new PublicKey(
-		"SW1TCH7qEPTdLsDHRgPuMQjbQxKdH2aBStViMFnt64f", // Switchboard program on mainnet
-	);
-	const instructionName = "aggregatorAddJob";
+  const programId = new PublicKey(
+    "SW1TCH7qEPTdLsDHRgPuMQjbQxKdH2aBStViMFnt64f" // Switchboard program on mainnet
+  );
+  const instructionName = "aggregatorAddJob";
 
-	// Connect to mainnet
-	const { Connection } = await import("@solana/web3.js");
-    // const connection = new Connection("<MAINNET_RPC_URL>");
-    const connection = new Connection("<DEVENT_RPC_URL>");
-    // We will use users wallet here, anchor provider needs a wallet to create a provider
-	const dummyWallet = {
-		publicKey: new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"),
-		signTransaction: async (tx: any) => tx,
-		signAllTransactions: async (txs: any[]) => txs,
-	};
-	const provider = new AnchorProvider(connection, dummyWallet, {});
-	setProvider(provider);
+  // Connect to mainnet
+  const { Connection } = await import("@solana/web3.js");
+  // const connection = new Connection("<MAINNET_RPC_URL>");
+  const connection = new Connection(process.env.RPC_URL!);
+  // We will use users wallet here, anchor provider needs a wallet to create a provider
+  const dummyWallet = {
+    publicKey: new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"),
+    signTransaction: async (tx: any) => tx,
+    signAllTransactions: async (txs: any[]) => txs,
+  };
+  const provider = new AnchorProvider(connection, dummyWallet, {});
+  setProvider(provider);
 
-	// Fetch program's IDL from program ID
-    const idl = await Program.fetchIdl(programId);
-	console.log("IDL fetched:", !!idl);
-	if (idl)
-		console.log(
-			"Instructions:",
-			idl.instructions.map((i) => i.name),
-		);
-	if (!idl) return false; // Not an Anchor program or IDL not found
+  // Fetch program's IDL from program ID
+  const idl = await Program.fetchIdl(programId);
+  console.log("IDL fetched:", !!idl);
+  if (idl)
+    console.log(
+      "Instructions:",
+      idl.instructions.map((i) => i.name),
+    );
+  if (!idl) return false; // Not an Anchor program or IDL not found
 
-	// Check if instruction name exists in fetched program's IDL
-	const instruction = await resolveInstruction(
-		programId,
-		instructionName,
-		provider,
-	);
-	return instruction !== null;
+  // Check if user owns the program they are interacting with 
+//   const userWallet = dummyWallet.publicKey;
+//   const isOwned = await isProgramOwnedByUser(programId, userWallet, connection);
+//   if (!isOwned) {
+//   	throw new Error("You do not own this program.");
+//   }
+
+  // Check if instruction name exists in fetched program's IDL
+  const instruction = await resolveInstruction(
+    programId,
+    instructionName,
+    provider,
+  );
+  return instruction !== null;
 }
