@@ -1,5 +1,4 @@
 // import { Features } from "~/components/features";
-"use client"
 import { HeroGeometric } from "~/components/ui/shape-landing-hero";
 import { HydrateClient } from "~/trpc/server";
 
