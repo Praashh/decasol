@@ -1,17 +1,26 @@
 import { z } from "zod";
 import { createTRPCRouter, protectedProcedure, publicProcedure } from "../trpc";
 import { PublicKey } from "@solana/web3.js";
+import nacl from "tweetnacl";
+import bs58 from "bs58";
+import { getNonceMessage } from "~/lib/messages/nonce";
+
+const nonceStore = new Map<string, { timestamp: number }>();
 
 import { AnchorProvider } from "@coral-xyz/anchor";
 import { env } from "~/env";
 import {
-	fetchIDL,
 	hashInstructionName,
 	resolveInstruction,
-	isProgramOwnedByUser,
 } from "~/lib/solana/anchor-helpers";
 
 export const methodRouter = createTRPCRouter({
+	getNonce: protectedProcedure.query(() => {
+		const nonce = crypto.randomUUID();
+		nonceStore.set(nonce, { timestamp: Date.now() }); // Store this to db/redis later on and read it from db. Currently using in-memory storage
+		return nonce;
+	}),
+
 	submit: protectedProcedure
 		.input(
 			z.object({
@@ -23,9 +32,29 @@ export const methodRouter = createTRPCRouter({
 				projectUrl: z.string().url().optional(),
 				githubUrl: z.string().url().optional(),
 				tags: z.array(z.string()).default([]),
-			})
+				nonce: z.string(),
+				signature: z.string(),
+				publicKey: z.string(),
+			}),
 		)
 		.mutation(async ({ input, ctx }) => {
+			// Verify nonce and signature
+			if (!nonceStore.has(input.nonce)) {
+				throw new Error("Invalid nonce");
+			}
+			const nonceData = nonceStore.get(input.nonce)!;
+			if (Date.now() - nonceData.timestamp > 5 * 60 * 1000) {
+				nonceStore.delete(input.nonce);
+				throw new Error("Nonce expired");
+			}
+			const message = new TextEncoder().encode(getNonceMessage(input.nonce));
+			const signatureBytes = bs58.decode(input.signature);
+			const publicKeyBytes = new PublicKey(input.publicKey).toBytes();
+			if (!nacl.sign.detached.verify(message, signatureBytes, publicKeyBytes)) {
+				throw new Error("Signature verification failed");
+			}
+			nonceStore.delete(input.nonce);
+
 			const { programId, methodName } = input;
 
 			const programKey = new PublicKey(programId);
@@ -42,18 +71,16 @@ export const methodRouter = createTRPCRouter({
 			const provider = new AnchorProvider(connection, dummyWallet, {});
 			console.log("provider---", provider);
 
-			const idl = await fetchIDL(programKey, provider);
-			console.log("idl====>", idl)
-			if (!idl) {
-				throw new Error("IDL not found — not an Anchor program or IDL missing.");
-			}
-
-			const resolvedInst = await resolveInstruction(programKey, methodName, provider);
+			const resolvedInst = await resolveInstruction(
+				programKey,
+				methodName,
+				provider,
+			);
 			if (!resolvedInst) {
 				throw new Error("Instruction does not exist in this program's IDL.");
 			}
 
-      		// We need to validate userWallet by asking them to sign a nonce message before doing this to validate the user owns their user wallet
+			// We need to validate userWallet by asking them to sign a nonce message before doing this to validate the user owns their user wallet
 			// Check if the user owns the program
 			// const userWallet = new PublicKey(ctx.session.user.walletAddress);
 			// const isOwned = await isProgramOwnedByUser(
@@ -67,9 +94,10 @@ export const methodRouter = createTRPCRouter({
 
 			const discriminator = hashInstructionName(`global:${methodName}`);
 
+			const { nonce, signature, publicKey, ...submissionData } = input;
 			const submission = await ctx.db.methodSubmission.create({
 				data: {
-					...input,
+					...submissionData,
 					methodIdentifier: discriminator,
 					userId: ctx.session.user.id,
 				},
@@ -80,16 +108,18 @@ export const methodRouter = createTRPCRouter({
 
 	getAll: publicProcedure
 		.input(
-			z.object({
+			z
+				.object({
 					status: z.string().optional(),
 					programId: z.string().optional(),
 					category: z.string().optional(),
-				}).optional()
+				})
+				.optional(),
 		)
 		.query(async ({ input, ctx }) => {
 			return ctx.db.methodSubmission.findMany({
 				where: {
-					status:"PENDING",
+					status: "PENDING",
 					programId: input?.programId,
 				},
 				orderBy: { createdAt: "desc" },

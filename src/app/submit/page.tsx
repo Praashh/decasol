@@ -9,6 +9,8 @@ import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
+import bs58 from "bs58";
+import { getNonceMessage } from "~/lib/messages/nonce";
 
 const schema = z.object({
 	programId: z.string().min(32, "Invalid Program ID"),
@@ -28,9 +30,10 @@ const SubmitPage = () => {
 	const [tags, setTags] = useState<string[]>([]);
 	const [tagInput, setTagInput] = useState("");
 	const [mounted, setMounted] = useState(false);
-	const { connected } = useWallet();
+	const { connected, publicKey, signMessage } = useWallet();
+	const utils = api.useUtils();
 
-	useEffect(() => setMounted(true), []);	// May be an ugly fix to SSR hydration error
+	useEffect(() => setMounted(true), []); // May be an ugly fix to SSR hydration error
 
 	const {
 		register,
@@ -40,15 +43,7 @@ const SubmitPage = () => {
 		resolver: zodResolver(schema),
 	});
 
-	const submitMutation = api.methods.submit.useMutation({
-		onSuccess: () => {
-			toast.success("Method submitted! Awaiting approval");
-			router.push("/methods");
-		},
-		onError: (error) => {
-			toast.error(error.message ?? "Submission failed ");
-		},
-	});
+	const submitMutation = api.methods.submit.useMutation();
 
 	const addTag = () => {
 		if (tagInput.trim() && !tags.includes(tagInput.trim())) {
@@ -61,11 +56,50 @@ const SubmitPage = () => {
 		setTags(tags.filter((t) => t !== tag));
 	};
 
-	const onSubmit = (data: FormData) => {
-		submitMutation.mutate({
-			...data,
-			tags,
-		});
+	const onSubmit = async (data: FormData) => {
+		if (!publicKey) {
+			toast.error("Wallet not connected");
+			return;
+		}
+		if (!signMessage) {
+			toast.error("Wallet does not support signing");
+			return;
+		}
+
+		const toastId = toast.loading("Fetching nonce...");
+
+		try {
+			const nonce = await utils.methods.getNonce.fetch();
+			toast.loading("Signing message...", { id: toastId });
+
+			const message = new TextEncoder().encode(getNonceMessage(nonce));
+			const signature = await signMessage(message);
+			toast.loading("Submitting...", { id: toastId });
+
+			submitMutation.mutate(
+				{
+					...data,
+					tags,
+					nonce,
+					signature: bs58.encode(signature),
+					publicKey: publicKey.toBase58(),
+				},
+				{
+					onSuccess: (data) => {
+						toast.success("Method submitted successfully!", { id: toastId });
+						router.push("/methods");
+					},
+					onError: (error) => {
+						toast.error(error.message || "Submission failed", { id: toastId });
+					},
+				},
+			);
+		} catch (error) {
+			toast.error(
+				error instanceof Error ? error.message : "An error occurred",
+				{ id: toastId },
+			);
+		}
 	};
 
 	if (!mounted) {
