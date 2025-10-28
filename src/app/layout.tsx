@@ -1,8 +1,8 @@
 import "~/styles/globals.css";
 
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
-
+import { Inter } from "next/font/google";
+import localFont from "next/font/local";
 import { TRPCReactProvider } from "~/trpc/react";
 import { SessionProviders } from "~/providers/session-provider";
 import { WalletConnectProvider } from "~/providers/wallet-connect-provider";
@@ -14,16 +14,21 @@ export const metadata: Metadata = {
 	icons: [{ rel: "icon", url: "/favicon.ico" }],
 };
 
-const geist = Geist({
+const inter = Inter({
 	subsets: ["latin"],
-	variable: "--font-geist-sans",
+	variable: "--font-inter",
 });
+
+const cooper = localFont({
+	src: '../../public/fonts/cooper-bt-light.otf',
+	variable: "--font-cooper-light",
+})
 
 export default function RootLayout({
 	children,
 }: Readonly<{ children: React.ReactNode }>) {
 	return (
-		<html lang="en" className={`${geist.variable}`}>
+		<html lang="en" className={`${inter.variable} ${cooper.variable} font-inter antialiased`}>
 			<body>
 				<TRPCReactProvider>
 					<SessionProviders>

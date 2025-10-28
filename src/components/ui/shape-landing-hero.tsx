@@ -174,7 +174,7 @@ function HeroGeometric({
                             <br />
                             <span
                                 className={cn(
-                                    "bg-clip-text text-transparent bg-gradient-to-r from-indigo-300 via-white/90 to-rose-300 "
+                                    "bg-clip-text text-transparent bg-gradient-to-r from-indigo-700 via-white/90 to-rose-700 "
                                 )}
                             >
                                 {title2}
@@ -190,7 +190,7 @@ function HeroGeometric({
                         animate="visible"
                     >
                         <p className="text-base sm:text-lg md:text-xl text-white/40 mb-8 leading-relaxed font-light tracking-wide max-w-xl mx-auto px-4">
-                        A global registry that makes Solana transactions instantly understandable.
+                            A global registry that makes Solana transactions instantly understandable.
                         </p>
                     </motion.div>
 
