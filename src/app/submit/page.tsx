@@ -1,255 +1,344 @@
-'use client'
-import { useState } from 'react'
-import { useSession } from 'next-auth/react'
+"use client";
 
-export default function SubmitMethod() {
-  const { data: session } = useSession()
-  const [formData, setFormData] = useState({
-    programId: '',
-    methodName: '',
-    methodIdentifier: '',
-    description: '',
-    category: '',
-    projectName: '',
-    projectUrl: '',
-    githubUrl: '',
-    tags: [] as string[],
-    currentTag: '',
-  })
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { api } from "~/trpc/react";
+import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
+import { toast } from "sonner";
+import { useWallet } from "@solana/wallet-adapter-react";
+import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
+import bs58 from "bs58";
+import { getNonceMessage } from "~/lib/messages/nonce";
+import { Input } from "~/components/ui/input";
+import { Textarea } from "~/components/ui/textarea";
+import { Label } from "~/components/ui/label";
+import { Button } from "~/components/ui/button";
+import { Badge } from "~/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
+import { Wallet, Plus, X, Send, Loader2 } from "lucide-react";
 
-  const addTag = () => {
-    if (formData.currentTag && !formData.tags.includes(formData.currentTag)) {
-      setFormData({
-        ...formData,
-        tags: [...formData.tags, formData.currentTag],
-        currentTag: ''
-      })
-    }
-  }
+const schema = z.object({
+	programId: z.string().min(32, "Invalid Program ID"),
+	methodName: z.string().min(1, "Enter a method name"),
+	category: z.string().min(1, "Category required"),
+	description: z.string().optional(),
+	projectName: z.string().optional(),
+	projectUrl: z.string().url().optional().or(z.literal("")),
+	githubUrl: z.string().url().optional().or(z.literal("")),
+	tags: z.array(z.string()).optional(),
+});
 
-  const removeTag = (tagToRemove: string) => {
-    setFormData({
-      ...formData,
-      tags: formData.tags.filter(tag => tag !== tagToRemove)
-    })
-  }
+type FormData = z.infer<typeof schema>;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    
-    try {
-      const response = await fetch('/api/methods', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(formData),
-      })
+const SubmitPage = () => {
+	const router = useRouter();
+	const [tags, setTags] = useState<string[]>([]);
+	const [tagInput, setTagInput] = useState("");
+	const [mounted, setMounted] = useState(false);
+	const { connected, publicKey, signMessage } = useWallet();
+	const utils = api.useUtils();
 
-      if (response.ok) {
-        alert('Method submitted successfully!')
-        // Reset form
-        setFormData({
-          programId: '',
-          methodName: '',
-          methodIdentifier: '',
-          description: '',
-          category: '',
-          projectName: '',
-          projectUrl: '',
-          githubUrl: '',
-          tags: [],
-          currentTag: '',
-        })
-      } else {
-        alert('Submission failed')
-      }
-    } catch (error) {
-      console.error('Error submitting method:', error)
-      alert('Submission failed')
-    }
-  }
+	useEffect(() => setMounted(true), []); // May be an ugly fix to SSR hydration error
 
-  if (!session) {
-    return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold mb-4">Please sign in to submit methods</h1>
-          <p>Connect your wallet or sign in with email to contribute to the registry.</p>
-        </div>
-      </div>
-    )
-  }
+	const {
+		register,
+		handleSubmit,
+		formState: { errors },
+	} = useForm<FormData>({
+		resolver: zodResolver(schema),
+	});
 
-  return (
-    <div className="container mx-auto px-4 py-8">
-      <h1 className="text-3xl font-bold mb-6">Submit Solana Method</h1>
-      
-      <form onSubmit={handleSubmit} className="max-w-2xl space-y-6">
-        {/* Program ID */}
-        <div>
-          <label className="block text-sm font-medium mb-2">Program ID *</label>
-          <input
-            type="text"
-            required
-            value={formData.programId}
-            onChange={(e) => setFormData({ ...formData, programId: e.target.value })}
-            placeholder="e.g., TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
-            className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          />
-          <p className="text-sm text-gray-600 mt-1">The Solana program address</p>
-        </div>
+	const submitMutation = api.methods.submit.useMutation();
 
-        {/* Method Name */}
-        <div>
-          <label className="block text-sm font-medium mb-2">Human-readable Method Name *</label>
-          <input
-            type="text"
-            required
-            value={formData.methodName}
-            onChange={(e) => setFormData({ ...formData, methodName: e.target.value })}
-            placeholder="e.g., transfer_tokens"
-            className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          />
-        </div>
+	const addTag = () => {
+		if (tagInput.trim() && !tags.includes(tagInput.trim())) {
+			setTags([...tags, tagInput.trim()]);
+		}
+		setTagInput("");
+	};
 
-        {/* Method Identifier */}
-        <div>
-          <label className="block text-sm font-medium mb-2">Method Identifier *</label>
-          <input
-            type="text"
-            required
-            value={formData.methodIdentifier}
-            onChange={(e) => setFormData({ ...formData, methodIdentifier: e.target.value })}
-            placeholder="e.g., transfer, instruction discriminator, or function name"
-            className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          />
-          <p className="text-sm text-gray-600 mt-1">
-            The actual method name as it appears in the program (function name, instruction discriminator, etc.)
-          </p>
-        </div>
+	const removeTag = (tag: string) => {
+		setTags(tags.filter((t) => t !== tag));
+	};
 
-        {/* Description */}
-        <div>
-          <label className="block text-sm font-medium mb-2">Description *</label>
-          <textarea
-            required
-            value={formData.description}
-            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-            placeholder="Describe what this method does..."
-            rows={3}
-            className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          />
-        </div>
+	const onSubmit = async (data: FormData) => {
+		if (!publicKey) {
+			toast.error("Wallet not connected");
+			return;
+		}
+		if (!signMessage) {
+			toast.error("Wallet does not support signing");
+			return;
+		}
 
-        {/* Category */}
-        <div>
-          <label className="block text-sm font-medium mb-2">Category *</label>
-          <select
-            required
-            value={formData.category}
-            onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-            className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          >
-            <option value="">Select a category</option>
-            <option value="token">Token</option>
-            <option value="nft">NFT</option>
-            <option value="defi">DeFi</option>
-            <option value="governance">Governance</option>
-            <option value="staking">Staking</option>
-            <option value="lending">Lending</option>
-            <option value="dex">DEX</option>
-            <option value="other">Other</option>
-          </select>
-        </div>
+		const toastId = toast.loading("Fetching nonce...");
 
-        {/* Project Information */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium mb-2">Project Name</label>
-            <input
-              type="text"
-              value={formData.projectName}
-              onChange={(e) => setFormData({ ...formData, projectName: e.target.value })}
-              placeholder="e.g., Jupiter, Raydium"
-              className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-2">Project URL</label>
-            <input
-              type="url"
-              value={formData.projectUrl}
-              onChange={(e) => setFormData({ ...formData, projectUrl: e.target.value })}
-              placeholder="https://..."
-              className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
-          </div>
-        </div>
+		try {
+			const nonce = await utils.methods.getNonce.fetch();
+			toast.loading("Signing message...", { id: toastId });
 
-        {/* GitHub URL */}
-        <div>
-          <label className="block text-sm font-medium mb-2">GitHub URL</label>
-          <input
-            type="url"
-            value={formData.githubUrl}
-            onChange={(e) => setFormData({ ...formData, githubUrl: e.target.value })}
-            placeholder="https://github.com/..."
-            className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          />
-        </div>
+			const message = new TextEncoder().encode(getNonceMessage(nonce));
+			const signature = await signMessage(message);
+			toast.loading("Submitting...", { id: toastId });
 
-        {/* Tags */}
-        <div>
-          <label className="block text-sm font-medium mb-2">Tags</label>
-          <div className="flex gap-2 mb-2">
-            <input
-              type="text"
-              value={formData.currentTag}
-              onChange={(e) => setFormData({ ...formData, currentTag: e.target.value })}
-              onKeyPress={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault()
-                  addTag()
-                }
-              }}
-              placeholder="Add a tag and press Enter"
-              className="flex-1 p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
-            <button
-              type="button"
-              onClick={addTag}
-              className="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
-            >
-              Add
-            </button>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {formData.tags.map(tag => (
-              <span
-                key={tag}
-                className="inline-flex items-center px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm"
-              >
-                {tag}
-                <button
-                  type="button"
-                  onClick={() => removeTag(tag)}
-                  className="ml-2 text-blue-600 hover:text-blue-800"
-                >
-                  ×
-                </button>
-              </span>
-            ))}
-          </div>
-        </div>
+			submitMutation.mutate(
+				{
+					...data,
+					tags,
+					nonce,
+					signature: bs58.encode(signature),
+					publicKey: publicKey.toBase58(),
+				},
+				{
+					onSuccess: (data) => {
+						toast.success("Method submitted successfully!", { id: toastId });
+						router.push("/browse");
+					},
+					onError: (error) => {
+						toast.error(error.message || "Submission failed", { id: toastId });
+					},
+				},
+			);
+		} catch (error) {
+			toast.error(
+				error instanceof Error ? error.message : "An error occurred",
+				{ id: toastId },
+			);
+		}
+	};
 
-        <button
-          type="submit"
-          className="w-full bg-blue-500 text-white py-3 px-6 rounded-lg hover:bg-blue-600 transition-colors"
-        >
-          Submit Method
-        </button>
-      </form>
-    </div>
-  )
-}
+	if (!mounted) {
+		return (
+			<div className="min-h-screen bg-background flex items-center justify-center">
+				<div className="flex items-center gap-2 text-muted-foreground">
+					<Loader2 className="size-5 animate-spin" />
+					<span>Loading...</span>
+				</div>
+			</div>
+		);
+	}
+
+	if (!connected) {
+		return (
+			<div className="min-h-screen bg-background">
+				<div className="container mx-auto px-4 py-16 max-w-2xl">
+					<Card className="border-border shadow-lg">
+						<CardHeader className="text-center space-y-4 pb-8">
+							<div className="mx-auto w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center">
+								<Wallet className="size-8 text-primary" />
+							</div>
+							<CardTitle className="text-3xl font-[family-name:var(--font-cooper)]">
+								Submit Contract Method
+							</CardTitle>
+							<CardDescription className="text-base">
+								Connect your Solana wallet to submit a new method to the registry
+							</CardDescription>
+						</CardHeader>
+						<CardContent className="flex justify-center pb-8">
+							<div className="wallet-adapter-button-trigger-wrapper">
+								<WalletMultiButton className="!bg-primary hover:!bg-primary/90 !text-primary-foreground !rounded-md !h-10 !px-6 !font-medium !transition-all !shadow-sm" />
+							</div>
+						</CardContent>
+					</Card>
+				</div>
+			</div>
+		);
+	}
+
+	return (
+		<div className="min-h-screen bg-background">
+			<div className="container mx-auto px-4 py-8 max-w-3xl">
+				{/* Header */}
+				<div className="mb-8">
+					<h1 className="text-3xl md:text-4xl font-[family-name:var(--font-cooper)] text-foreground mb-2">
+						Submit Contract Method
+					</h1>
+					<p className="text-muted-foreground text-sm md:text-base">
+						Register a new Solana program method to the decentralized registry
+					</p>
+				</div>
+
+				<Card className="border-border shadow-lg">
+					<CardContent className="pt-6">
+						<form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+							{/* Program ID */}
+							<div className="space-y-2">
+								<Label htmlFor="programId" className="text-foreground">
+									Program ID <span className="text-destructive">*</span>
+								</Label>
+								<Input
+									id="programId"
+									{...register("programId")}
+									placeholder="Example: 9xQeWv..."
+									className="font-mono"
+									aria-invalid={!!errors.programId}
+								/>
+								{errors.programId && (
+									<p className="text-destructive text-xs flex items-center gap-1">
+										{errors.programId.message}
+									</p>
+								)}
+							</div>
+
+							{/* Method Name */}
+							<div className="space-y-2">
+								<Label htmlFor="methodName" className="text-foreground">
+									Method Name <span className="text-destructive">*</span>
+								</Label>
+								<Input
+									id="methodName"
+									{...register("methodName")}
+									placeholder="Example: create_user"
+									aria-invalid={!!errors.methodName}
+								/>
+								{errors.methodName && (
+									<p className="text-destructive text-xs flex items-center gap-1">
+										{errors.methodName.message}
+									</p>
+								)}
+							</div>
+
+							{/* Category */}
+							<div className="space-y-2">
+								<Label htmlFor="category" className="text-foreground">
+									Category <span className="text-destructive">*</span>
+								</Label>
+								<Input
+									id="category"
+									{...register("category")}
+									placeholder="staking, governance, token, etc."
+									aria-invalid={!!errors.category}
+								/>
+								{errors.category && (
+									<p className="text-destructive text-xs flex items-center gap-1">
+										{errors.category.message}
+									</p>
+								)}
+							</div>
+
+							{/* Description */}
+							<div className="space-y-2">
+								<Label htmlFor="description" className="text-foreground">
+									Description <span className="text-muted-foreground text-xs">(optional)</span>
+								</Label>
+								<Textarea
+									id="description"
+									{...register("description")}
+									placeholder="What does this method do?"
+									rows={4}
+								/>
+							</div>
+
+							{/* Project Name */}
+							<div className="space-y-2">
+								<Label htmlFor="projectName" className="text-foreground">
+									Project Name <span className="text-muted-foreground text-xs">(optional)</span>
+								</Label>
+								<Input
+									id="projectName"
+									{...register("projectName")}
+									placeholder="Your project name"
+								/>
+							</div>
+
+							{/* Project URL */}
+							<div className="space-y-2">
+								<Label htmlFor="projectUrl" className="text-foreground">
+									Project URL <span className="text-muted-foreground text-xs">(optional)</span>
+								</Label>
+								<Input
+									id="projectUrl"
+									{...register("projectUrl")}
+									type="url"
+									placeholder="https://yourproject.com"
+								/>
+							</div>
+
+							{/* GitHub URL */}
+							<div className="space-y-2">
+								<Label htmlFor="githubUrl" className="text-foreground">
+									GitHub URL <span className="text-muted-foreground text-xs">(optional)</span>
+								</Label>
+								<Input
+									id="githubUrl"
+									{...register("githubUrl")}
+									type="url"
+									placeholder="https://github.com/org/repo"
+								/>
+							</div>
+
+							{/* Tags */}
+							<div className="space-y-2">
+								<Label htmlFor="tagInput" className="text-foreground">
+									Tags <span className="text-muted-foreground text-xs">(optional)</span>
+								</Label>
+								<div className="flex gap-2">
+									<Input
+										id="tagInput"
+										value={tagInput}
+										onChange={(e) => setTagInput(e.target.value)}
+										placeholder="stake, mint, validate..."
+										onKeyDown={(e) => {
+											if (e.key === 'Enter') {
+												e.preventDefault();
+												addTag();
+											}
+										}}
+									/>
+									<Button
+										type="button"
+										onClick={addTag}
+										variant="secondary"
+										size="icon"
+										className="shrink-0"
+									>
+										<Plus className="size-4" />
+									</Button>
+								</div>
+								{tags.length > 0 && (
+									<div className="flex gap-2 flex-wrap mt-3">
+										{tags.map((tag) => (
+											<Badge
+												key={tag}
+												variant="secondary"
+												className="cursor-pointer hover:bg-secondary/80 transition-colors pl-3 pr-2 py-1.5 gap-1.5"
+												onClick={() => removeTag(tag)}
+											>
+												{tag}
+												<X className="size-3" />
+											</Badge>
+										))}
+									</div>
+								)}
+							</div>
+
+							{/* Submit Button */}
+							<Button
+								type="submit"
+								disabled={submitMutation.isPending}
+								className="w-full h-11 text-base font-medium"
+								size="lg"
+							>
+								{submitMutation.isPending ? (
+									<>
+										<Loader2 className="size-4 animate-spin" />
+										Submitting...
+									</>
+								) : (
+									<>
+										<Send className="size-4" />
+										Submit Method
+									</>
+								)}
+							</Button>
+						</form>
+					</CardContent>
+				</Card>
+			</div>
+		</div>
+	);
+};
+
+export default SubmitPage;
