@@ -30,7 +30,7 @@ export const Navbar = () => {
                         <Link href="/" className="text-md font-medium cursor-pointer hover:text-muted-foreground transition-colors">
                             Home
                         </Link>
-                        <Link href="/submit" className="text-md font-medium cursor-pointer hover:text-muted-foreground transition-colors">
+                        <Link href="/studio" className="text-md font-medium cursor-pointer hover:text-muted-foreground transition-colors">
                             Studio
                         </Link>
                         <Link href="/browse" className="text-md font-medium cursor-pointer hover:text-muted-foreground transition-colors">
@@ -97,7 +97,7 @@ export const Navbar = () => {
                                 Home
                             </Link>
                             <Link
-                                href="/submit"
+                                href="/studio"
                                 className="text-base bg-accent/50 rounded-xl hover:bg-accent font-medium cursor-pointer text-center py-3 transition-colors"
                                 onClick={closeMobileMenu}
                             >
