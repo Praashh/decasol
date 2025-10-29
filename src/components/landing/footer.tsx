@@ -15,11 +15,11 @@ export const team = [
         x: "https://x.com/10Xpraash",
     },
     {
-        name: "Yash Makijha",
+        name: "Manak Kumar Singh",
         role: "Software Engineer",
-        image: "https://avatars.githubusercontent.com/u/125460543",
-        github: "https://github.com/yashmakhija",
-        x: "https://x.com/Yashmakhija12",
+        image: "https://avatars.githubusercontent.com/u/32923170?v=4",
+        github: "https://github.com/Hiperultimate",
+        x: "https://x.com/manak_official1",
     },
     {
         name: "Aman Bairagi",
