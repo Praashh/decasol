@@ -20,9 +20,9 @@ export const Navbar = () => {
         <>
             <header className="px-4 py-3 rounded-2xl">
                 <nav className="flex items-center w-full justify-between">
-                    <div className="flex items-center flex-1 gap-1">
+                    <div className="flex items-center flex-1">
                         <Logo className="size-7" />
-                        <p className="text-2xl font-light font-cooper">Decasol</p>
+                        <p className="text-2xl font-light font-cooper">ecasol</p>
                     </div>
 
                     {/* Desktop Navigation - Hidden on mobile */}
