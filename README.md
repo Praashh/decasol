@@ -1,1 +1,3 @@
-# vercel but for web3
+# Decasol
+
+Contract Method Name Registry and testing studio for contract development
