@@ -13,6 +13,7 @@ import {
 } from '~/components/ui/select'
 import { Search, Filter, CheckCircle2, XCircle, Clock } from 'lucide-react'
 import { Input } from '~/components/ui/input'
+import { Navbar } from '~/components/landing/navbar'
 
 // TODO: use use-debounch for better filtering
 export default function BrowseMethodPage() {
@@ -48,9 +49,10 @@ export default function BrowseMethodPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 py-8 max-w-7xl">
+      <div className="container mx-auto py-4 max-w-7xl">
+        <Navbar />
         {/* Header */}
-        <div className="mb-8">
+        <div className="my-8 px-4">
           <h1 className="text-3xl md:text-4xl font-[family-name:var(--font-cooper)] text-foreground mb-2">
             Method Registry
           </h1>

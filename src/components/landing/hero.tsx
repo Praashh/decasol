@@ -1,7 +1,5 @@
 "use client";
 
-import { Star } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
@@ -19,7 +17,7 @@ export const Hero = () => {
                         className="flex font-bold items-center gap-2"
                     >
                         <p className="text-sm font-primary font-medium">
-                            Trusted by 2000+ folks
+                            Trusted by many Solana devs
                         </p>
                     </Badge>
                 </div>
@@ -29,7 +27,7 @@ export const Hero = () => {
                     </span> to Smart Contracts
                 </h1>
                 <p className="w-full md:max-w-4xl sm:text-lg text-center font-light text-muted-foreground text-balance">
-                    The Contract Method Name Registry by <span className="text-foreground font-medium">Solana Labs</span> makes on-chain interactions intuitive by mapping cryptic contract calls to clear, <span className="text-foreground font-medium">human-friendly</span> names.
+                    The Contract Method Name Registry suggested by <span className="text-foreground font-medium">Solana Labs</span> makes on-chain interactions intuitive by mapping cryptic contract calls to clear, <span className="text-foreground font-medium">human-friendly</span> names.
                 </p>
             </div>
             <div className="flex items-center w-full justify-center sm:w-auto mt-4 mb-12 md:mb-28 z-[10] gap-3">
@@ -51,13 +49,14 @@ export const Hero = () => {
                 <div className="absolute -top-10 -right-10 w-[20rem] h-full bg-orange-500 rounded-full blur-[8em]"></div>
                 <div className="absolute -top-2 w-full h-20 bg-gradient-to-r from-indigo-500 to-orange-500 blur-[1.8em]"></div>
                 <div className="absolute -bottom-2 w-full h-20 bg-gradient-to-r from-indigo-500 to-orange-500 blur-[1.8em]"></div>
-                <div className="max-w-full relative lg:max-w-4xl aspect-video md:mt-0 z-[10] sm:drop-shadow-2xl bg-background rounded-xl ring-4 ring-secondary overflow-hidden mx-auto border border-accent">
-                    <Image
-                        src={"/assets/dashboard.jpg"}
-                        width={1000}
-                        height={1000}
-                        className="object-contain [mask-image:linear-gradient(to_top,transparent,white_70%)]"
-                        alt="img"
+                <div className="max-w-full relative lg:max-w-4xl aspect-video md:mt-0 z-[100] sm:drop-shadow-2xl bg-background rounded-xl ring-4 ring-secondary overflow-hidden mx-auto border border-accent">
+                    <video
+                        src="/decasol.mp4"
+                        autoPlay
+                        loop
+                        muted
+                        controls
+                        className="w-full h-full object-cover"
                     />
                 </div>
             </div>

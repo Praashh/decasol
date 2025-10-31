@@ -1,12 +1,15 @@
 "use client";
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
+import { useSession, signOut } from "next-auth/react";
 import { Button } from "../ui/button";
 import { Logo } from "../svgs/logo";
 import Link from "next/link";
 
 export const Navbar = () => {
+    const { data: session, status } = useSession();
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    const isLoading = status === "loading";
 
     const toggleMobileMenu = () => {
         setIsMobileMenuOpen(!isMobileMenuOpen);
@@ -20,10 +23,10 @@ export const Navbar = () => {
         <>
             <header className="px-4 py-3 rounded-2xl">
                 <nav className="flex items-center w-full justify-between">
-                    <div className="flex items-center flex-1">
+                    <Link href="/" className="flex items-center flex-1">
                         <Logo className="size-7" />
                         <p className="text-2xl font-light font-cooper">ecasol</p>
-                    </div>
+                    </Link>
 
                     {/* Desktop Navigation - Hidden on mobile */}
                     <div className="hidden md:flex items-center flex-1 justify-center gap-8">
@@ -40,12 +43,31 @@ export const Navbar = () => {
 
                     {/* Desktop Buttons - Hidden on mobile */}
                     <div className="hidden md:flex items-center flex-1 justify-end gap-2">
-                        <Button variant={"secondary"} className="border" asChild>
-                            <Link href="/api/auth/signin">Login</Link>
-                        </Button>
-                        <Button asChild>
-                            <Link href="/api/auth/signin">Get Started</Link>
-                        </Button>
+                        {isLoading ? (
+                            <>
+                                <Button variant={"secondary"} className="border" disabled>
+                                    Loading...
+                                </Button>
+                            </>
+                        ) : session ? (
+                            <>
+                                <Button variant={"secondary"} className="border" asChild>
+                                    <Link href="/browse">Dashboard</Link>
+                                </Button>
+                                <Button onClick={() => signOut({ callbackUrl: "/" })}>
+                                    Sign Out
+                                </Button>
+                            </>
+                        ) : (
+                            <>
+                                <Button variant={"secondary"} className="border" asChild>
+                                    <Link href="/signin">Login</Link>
+                                </Button>
+                                <Button asChild>
+                                    <Link href="/signin">Get Started</Link>
+                                </Button>
+                            </>
+                        )}
                     </div>
 
                     {/* Mobile Menu Button - Only visible on mobile */}
@@ -82,10 +104,10 @@ export const Navbar = () => {
                         </button>
 
                         {/* Logo and Title */}
-                        <div className="flex items-center gap-2 mb-6">
+                        <Link href="/" className="flex items-center gap-2 mb-6" onClick={closeMobileMenu}>
                             <Logo className="size-8" />
                             <p className="text-2xl font-light font-[family-name:var(--font-cooper)]">Decasol</p>
-                        </div>
+                        </Link>
 
                         {/* Navigation Items */}
                         <div className="flex flex-col gap-3 mb-6">
@@ -114,17 +136,41 @@ export const Navbar = () => {
 
                         {/* Buttons at Bottom */}
                         <div className="flex flex-col gap-3 pt-4 border-t border-border">
-                            <Button className="h-12 w-full" asChild onClick={closeMobileMenu}>
-                                <Link href="/api/auth/signin">Get Started</Link>
-                            </Button>
-                            <Button
-                                variant={"secondary"}
-                                className="border h-12 w-full"
-                                asChild
-                                onClick={closeMobileMenu}
-                            >
-                                <Link href="/api/auth/signin">Login</Link>
-                            </Button>
+                            {isLoading ? (
+                                <Button className="h-12 w-full" disabled>
+                                    Loading...
+                                </Button>
+                            ) : session ? (
+                                <>
+                                    <Button className="h-12 w-full" asChild onClick={closeMobileMenu}>
+                                        <Link href="/browse">Dashboard</Link>
+                                    </Button>
+                                    <Button
+                                        variant={"secondary"}
+                                        className="border h-12 w-full"
+                                        onClick={() => {
+                                            closeMobileMenu();
+                                            signOut({ callbackUrl: "/" });
+                                        }}
+                                    >
+                                        Sign Out
+                                    </Button>
+                                </>
+                            ) : (
+                                <>
+                                    <Button className="h-12 w-full" asChild onClick={closeMobileMenu}>
+                                        <Link href="/signin">Get Started</Link>
+                                    </Button>
+                                    <Button
+                                        variant={"secondary"}
+                                        className="border h-12 w-full"
+                                        asChild
+                                        onClick={closeMobileMenu}
+                                    >
+                                        <Link href="/signin">Login</Link>
+                                    </Button>
+                                </>
+                            )}
                         </div>
                     </div>
                 </div>

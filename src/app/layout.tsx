@@ -7,12 +7,9 @@ import { TRPCReactProvider } from "~/trpc/react";
 import { SessionProviders } from "~/providers/session-provider";
 import { WalletConnectProvider } from "~/providers/wallet-connect-provider";
 import { Toaster } from "sonner";
+import { siteConfig } from "~/config/site";
 
-export const metadata: Metadata = {
-	title: "DecaSoL",
-	description: "Contract Method Name Registry",
-	icons: [{ rel: "icon", url: "/favicon.ico" }],
-};
+export const metadata: Metadata = siteConfig;
 
 const inter = Inter({
 	subsets: ["latin"],

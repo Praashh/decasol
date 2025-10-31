@@ -24,6 +24,9 @@ export const authConfig = {
 	],
 	adapter: PrismaAdapter(db),
 	secret: env.AUTH_SECRET,
+	pages: {
+		signIn: "/signin",
+	},
 	callbacks: {
 		jwt: async ({ token, user }) => {
 			if (user) {
