@@ -115,7 +115,7 @@ export const DottedContainer = () => {
 
                     {/* Right Side - Terminal Strips */}
                     <div className="flex flex-col gap-2 justify-start">
-                        <div className="text-lg p-2 rounded-lg text-zinc-200 font-mono">~$ {">"} Commands ( 2 )</div>
+                        <div className="text-lg p-2 rounded-lg text-zinc-200 font-mono">~$ {">"} Commands ( 3 )</div>
                         <div className="bg-zinc-900/80 h-full rounded-lg p-2 space-y-2 flex flex-col">
                             <TerminalStrip
                                 title="Install Decasol"
@@ -126,6 +126,11 @@ export const DottedContainer = () => {
                                 title="Start Decasol"
                                 command="npx decasol start"
                                 output="🚀 Decasol is running..."
+                            />
+                            <TerminalStrip
+                                title="Start testing"
+                                command="anchor test"
+                                output="You will be able to inspect and stream the transaction locally"
                             />
                         </div>
                     </div>
