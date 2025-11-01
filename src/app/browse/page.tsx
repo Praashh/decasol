@@ -18,7 +18,7 @@ import { Navbar } from '~/components/landing/navbar'
 // TODO: use use-debounch for better filtering
 export default function BrowseMethodPage() {
   const [filters, setFilters] = useState({
-    status: "" as "PENDING" | "APPROVED" | "REJECTED",
+    status: "PENDING" as "PENDING" | "APPROVED" | "REJECTED",
     programId: '',
     category: '',
   })
@@ -77,10 +77,10 @@ export default function BrowseMethodPage() {
                 onValueChange={(value) => setFilters({ ...filters, status: value as "PENDING" | "APPROVED" | "REJECTED" })}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="All Status" />
+                  <SelectValue placeholder="PENDING" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All Status</SelectItem>
+                  {/* <SelectItem value="ALL">All Status</SelectItem> */}
                   <SelectItem value="PENDING">Pending</SelectItem>
                   <SelectItem value="APPROVED">Approved</SelectItem>
                   <SelectItem value="REJECTED">Rejected</SelectItem>

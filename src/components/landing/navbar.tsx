@@ -52,7 +52,7 @@ export const Navbar = () => {
                         ) : session ? (
                             <>
                                 <Button variant={"secondary"} className="border" asChild>
-                                    <Link href="/browse">Dashboard</Link>
+                                    <Link href="/browse">Browse</Link>
                                 </Button>
                                 <Button onClick={() => signOut({ callbackUrl: "/" })}>
                                     Sign Out

@@ -110,7 +110,7 @@ export const methodRouter = createTRPCRouter({
 		.input(
 			z
 				.object({
-					status: z.string().optional(),
+					status: z.enum(["PENDING", "REJECTED", "APPROVED"]).optional(),
 					programId: z.string().optional(),
 					category: z.string().optional(),
 				})
@@ -119,8 +119,13 @@ export const methodRouter = createTRPCRouter({
 		.query(async ({ input, ctx }) => {
 			return ctx.db.methodSubmission.findMany({
 				where: {
-					status: "PENDING",
-					programId: input?.programId,
+					status: input?.status ?? "PENDING",
+					...(input?.category && {
+						category: {
+							contains: input.category
+						}
+					}),
+					...(input?.programId && { programId: input.programId }),
 				},
 				orderBy: { createdAt: "desc" },
 			});
